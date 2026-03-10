@@ -1,0 +1,429 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>綠色旅程：我的環保行李箱</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body {
+            background: linear-gradient(135deg, #f0f9ff 0%, #e0f2f1 100%);
+            touch-action: none;
+            overflow-x: hidden;
+            font-family: "Microsoft JhengHei", "PingFang TC", sans-serif;
+        }
+
+        /* 物品卡片樣式 */
+        .item-card {
+            transition: all 0.2s ease;
+            cursor: grab;
+            user-select: none;
+            z-index: 10;
+        }
+
+        .item-card:hover {
+            transform: translateY(-5px) scale(1.05);
+            box-shadow: 0 10px 20px -5px rgba(0, 0, 0, 0.15);
+        }
+
+        .item-card:active {
+            cursor: grabbing;
+        }
+
+        /* 實體圖片尺寸控制 */
+        .photo-img {
+            width: 120px;
+            height: 120px;
+            object-fit: contain;
+            border-radius: 12px;
+            filter: drop-shadow(0 4px 6px rgba(0,0,0,0.1));
+        }
+
+        /* 真實行李箱細節 */
+        .suitcase-body {
+            position: relative;
+            width: 320px;
+            height: 450px;
+            background: #2d5a27; /* 經典深綠色行李箱 */
+            border-radius: 40px;
+            border: 10px solid #1e3a1a;
+            box-shadow: 20px 20px 40px rgba(0,0,0,0.2), inset -5px -5px 15px rgba(0,0,0,0.3);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            transition: transform 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        @media (min-width: 768px) {
+            .suitcase-body {
+                width: 400px;
+                height: 550px;
+            }
+        }
+
+        /* 行李箱拉桿 */
+        .suitcase-handle-bar {
+            position: absolute;
+            top: -40px;
+            width: 120px;
+            height: 50px;
+            border: 8px solid #333;
+            border-bottom: none;
+            border-radius: 15px 15px 0 0;
+            z-index: -1;
+        }
+
+        /* 行李箱內部分區 */
+        .suitcase-inner {
+            width: 90%;
+            height: 85%;
+            background: #3d3d3d;
+            margin-top: 40px;
+            border-radius: 20px;
+            border: 4px solid #1a1a1a;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            padding: 15px;
+            overflow-y: auto;
+            position: relative;
+        }
+
+        .suitcase-grid-line {
+            position: absolute;
+            left: 50%;
+            top: 0;
+            bottom: 0;
+            width: 4px;
+            background: #1a1a1a;
+            z-index: 5;
+        }
+
+        /* 滑輪 */
+        .wheel {
+            position: absolute;
+            bottom: -15px;
+            width: 30px;
+            height: 30px;
+            background: #1a1a1a;
+            border-radius: 50%;
+        }
+
+        .suitcase-bounce {
+            transform: scale(1.03);
+        }
+
+        #fireworks-container {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 100;
+        }
+
+        .sparkle {
+            position: absolute;
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            animation: explode 0.8s ease-out forwards;
+        }
+
+        @keyframes explode {
+            0% { transform: translate(0, 0) scale(1); opacity: 1; }
+            100% { transform: translate(var(--tx), var(--ty)) scale(0); opacity: 0; }
+        }
+
+        .packed-item {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            animation: popIn 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        .packed-emoji {
+            font-size: 3.5rem;
+            filter: drop-shadow(2px 4px 6px rgba(0,0,0,0.6));
+        }
+
+        .packed-photo {
+            width: 80px;
+            height: 80px;
+            object-fit: contain;
+            filter: drop-shadow(2px 4px 6px rgba(0,0,0,0.6));
+        }
+
+        @keyframes popIn {
+            0% { transform: scale(0) rotate(-20deg); }
+            100% { transform: scale(1) rotate(0deg); }
+        }
+
+        .floating {
+            animation: floating 3s ease-in-out infinite;
+        }
+
+        @keyframes floating {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-8px); }
+        }
+
+        .suitcase-inner::-webkit-scrollbar { width: 6px; }
+        .suitcase-inner::-webkit-scrollbar-thumb { background: #555; border-radius: 10px; }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col items-center p-4 md:p-6">
+
+    <div id="fireworks-container"></div>
+
+    <!-- 標題 -->
+    <div class="text-center mb-6">
+        <h1 class="text-3xl md:text-4xl font-extrabold text-green-900 mb-2">🌿 綠色旅程：環保行李打包大挑戰</h1>
+        <p class="text-green-700 text-lg">畢業旅行要開始了，你有意識地選擇環保物品了嗎？</p>
+    </div>
+
+    <!-- 主遊戲區 -->
+    <div class="w-full max-w-7xl flex flex-col lg:flex-row items-start justify-center gap-10">
+        
+        <!-- 左側：物品櫃 -->
+        <div class="w-full lg:w-1/2 bg-white/60 p-6 rounded-[40px] shadow-2xl backdrop-blur-md border-2 border-white/50">
+            <h2 class="text-xl font-bold text-gray-700 mb-4 flex items-center gap-2">📦 待整理物品 (拖動圖示或照片裝箱)</h2>
+            <div id="items-grid" class="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 gap-6">
+                <!-- 物品動態生成 -->
+            </div>
+            <div class="mt-8 p-4 bg-green-100 rounded-2xl border border-green-200">
+                <p class="text-green-800 text-sm">💡 小提示：自備個人盥洗用品與餐具，能大幅減少旅行中的一次性垃圾喔！</p>
+            </div>
+        </div>
+
+        <!-- 右側：真實行李箱 -->
+        <div class="w-full lg:w-1/2 flex flex-col items-center gap-8">
+            <div class="relative mt-10">
+                <!-- 拉桿 -->
+                <div class="suitcase-handle-bar"></div>
+                
+                <!-- 行李箱主體 -->
+                <div id="suitcase" class="suitcase-body">
+                    <!-- 提把 -->
+                    <div class="absolute top-2 left-1/2 -translate-x-1/2 w-20 h-3 bg-black/30 rounded-full"></div>
+                    
+                    <!-- 內部空間 -->
+                    <div id="suitcase-content" class="suitcase-inner">
+                        <div class="suitcase-grid-line"></div>
+                        <!-- 被放入的內容會在這裡 -->
+                        <div class="absolute inset-0 flex items-center justify-center pointer-events-none opacity-20">
+                            <span class="text-white font-bold text-center px-4">將物品拖入行李箱左右分區</span>
+                        </div>
+                    </div>
+
+                    <!-- 滑輪 -->
+                    <div class="wheel" style="left: 40px;"></div>
+                    <div class="wheel" style="right: 40px;"></div>
+                </div>
+            </div>
+
+            <!-- 操作區 -->
+            <div class="flex flex-col gap-4 w-full max-w-md">
+                <div class="flex justify-between items-center px-4">
+                    <span id="item-counter" class="text-xl font-bold text-green-800">已放入：0 / 12</span>
+                    <button id="score-btn" class="bg-orange-500 hover:bg-orange-600 text-white px-8 py-4 rounded-full text-xl font-black shadow-lg transition-all active:scale-95">
+                        📋 檢查並評分
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 評分彈窗 -->
+    <div id="result-modal" class="fixed inset-0 bg-black/70 backdrop-blur-md z-[200] hidden items-center justify-center p-4">
+        <div class="bg-white rounded-[40px] max-w-lg w-full p-10 shadow-2xl text-center">
+            <div id="medal-emoji" class="text-7xl mb-4">🎖️</div>
+            <h2 id="result-title" class="text-3xl font-black text-gray-800 mb-2">準備就緒！</h2>
+            <div id="result-score" class="text-6xl font-black text-orange-500 mb-6">0</div>
+            <div id="result-text" class="text-gray-600 text-lg mb-8 leading-relaxed text-left bg-gray-50 p-6 rounded-3xl"></div>
+            <button id="restart-btn" class="w-full bg-green-600 hover:bg-green-700 text-white py-5 rounded-2xl font-bold text-2xl shadow-xl transition-all">
+                再次挑戰 🔄
+            </button>
+        </div>
+    </div>
+
+    <script>
+        // 輔助函式：轉換 Google Drive 網址為直接顯示連結
+        function convertGDriveUrl(url) {
+            if (url.includes('drive.google.com')) {
+                const id = url.split('/d/')[1].split('/')[0];
+                return `https://lh3.googleusercontent.com/u/0/d/${id}`;
+            }
+            return url;
+        }
+
+        const items = [
+            { id: 1, name: '服裝', emoji: '👕', type: 'emoji', eco: false },
+            { id: 2, name: '雨傘', emoji: '☂️', type: 'emoji', eco: false },
+            { id: 3, name: '枕頭', emoji: '☁️', type: 'emoji', eco: false },
+            { id: 4, name: '鞋子', emoji: '👟', type: 'emoji', eco: false },
+            { id: 5, name: '購物袋', emoji: '🛍️', type: 'emoji', eco: true },
+            { id: 6, name: '水壺', emoji: '🥤', type: 'emoji', eco: true }, 
+            { id: 7, name: '餐具', emoji: '🍴', type: 'emoji', eco: true }, 
+            { id: 8, name: '牙刷牙膏', src: convertGDriveUrl('https://drive.google.com/file/d/1kZ0aOHgrRxlGXlBzuvWHzWg_Hg7mSADj/view?usp=drive_link'), type: 'photo', eco: true },
+            { id: 9, name: '浴巾', src: convertGDriveUrl('https://drive.google.com/file/d/1JpyB7JEE9dNM8ffC5AU6aIcr22NhYqgQ/view?usp=drive_link'), type: 'photo', eco: true },
+            { id: 10, name: '洗髮、沐浴乳', emoji: '🧴', type: 'emoji', eco: true },
+            { id: 11, name: '棒球帽', emoji: '🧢', type: 'emoji', eco: false },
+            { id: 12, name: '太陽眼鏡', emoji: '🕶️', type: 'emoji', eco: false }
+        ];
+
+        let packedItems = [];
+        const itemsGrid = document.getElementById('items-grid');
+        const suitcase = document.getElementById('suitcase');
+        const suitcaseContent = document.getElementById('suitcase-content');
+        const itemCounter = document.getElementById('item-counter');
+        const fireworksContainer = document.getElementById('fireworks-container');
+
+        function initItems() {
+            itemsGrid.innerHTML = '';
+            items.forEach(item => {
+                const el = document.createElement('div');
+                el.className = 'item-card bg-white p-6 rounded-3xl shadow-sm border border-gray-100 flex flex-col items-center justify-center text-center floating';
+                el.draggable = true;
+                el.dataset.id = item.id;
+                
+                let visualContent = '';
+                if (item.type === 'photo') {
+                    visualContent = `<img src="${item.src}" class="photo-img mb-4" alt="${item.name}">`;
+                } else {
+                    visualContent = `<span class="text-7xl mb-4">${item.emoji}</span>`;
+                }
+
+                el.innerHTML = `
+                    ${visualContent}
+                    <span class="text-2xl font-bold text-gray-700">${item.name}</span>
+                `;
+                el.addEventListener('dragstart', dragStart);
+                el.addEventListener('touchstart', touchStart, { passive: false });
+                itemsGrid.appendChild(el);
+            });
+        }
+
+        let draggedItem = null;
+        function dragStart(e) { draggedItem = e.target.closest('.item-card'); e.dataTransfer.setData('text/plain', draggedItem.dataset.id); }
+        
+        suitcase.addEventListener('dragover', (e) => e.preventDefault());
+        suitcase.addEventListener('drop', (e) => { e.preventDefault(); handleItemDrop(); });
+
+        let activeTouchItem = null;
+        let initialX, initialY;
+        function touchStart(e) {
+            activeTouchItem = e.target.closest('.item-card');
+            const touch = e.touches[0];
+            initialX = touch.clientX; initialY = touch.clientY;
+            activeTouchItem.style.zIndex = "1000";
+            document.addEventListener('touchmove', touchMove, { passive: false });
+            document.addEventListener('touchend', touchEnd);
+        }
+        function touchMove(e) {
+            if (!activeTouchItem) return;
+            const touch = e.touches[0];
+            activeTouchItem.style.transform = `translate(${touch.clientX - initialX}px, ${touch.clientY - initialY}px) scale(1.1)`;
+        }
+        function touchEnd(e) {
+            if (!activeTouchItem) return;
+            const rect = suitcase.getBoundingClientRect();
+            const touch = e.changedTouches[0];
+            if (touch.clientX >= rect.left && touch.clientX <= rect.right && touch.clientY >= rect.top && touch.clientY <= rect.bottom) {
+                draggedItem = activeTouchItem;
+                handleItemDrop();
+            } else { activeTouchItem.style.transform = ''; activeTouchItem.style.zIndex = "10"; }
+            activeTouchItem = null;
+            document.removeEventListener('touchmove', touchMove); document.removeEventListener('touchend', touchEnd);
+        }
+
+        function handleItemDrop() {
+            if (!draggedItem) return;
+            const itemData = items.find(i => i.id == draggedItem.dataset.id);
+            
+            draggedItem.style.display = 'none';
+            suitcase.classList.add('suitcase-bounce');
+            setTimeout(() => suitcase.classList.remove('suitcase-bounce'), 300);
+            
+            createFireworks();
+            packedItems.push(itemData);
+            itemCounter.innerText = `已放入：${packedItems.length} / ${items.length}`;
+            
+            if (packedItems.length === 1) {
+                const hint = suitcaseContent.querySelector('.pointer-events-none');
+                if(hint) hint.remove();
+            }
+
+            const itemWrap = document.createElement('div');
+            itemWrap.className = 'packed-item';
+            
+            if (itemData.type === 'photo') {
+                itemWrap.innerHTML = `<img src="${itemData.src}" class="packed-photo">`;
+            } else {
+                itemWrap.innerHTML = `<span class="packed-emoji">${itemData.emoji}</span>`;
+            }
+            
+            suitcaseContent.appendChild(itemWrap);
+            draggedItem = null;
+        }
+
+        function createFireworks() {
+            const rect = suitcase.getBoundingClientRect();
+            const cx = rect.left + rect.width/2;
+            const cy = rect.top + rect.height/2;
+            for (let i = 0; i < 30; i++) {
+                const sparkle = document.createElement('div');
+                sparkle.className = 'sparkle';
+                const color = `hsl(${Math.random() * 360}, 100%, 50%)`;
+                sparkle.style.backgroundColor = color;
+                sparkle.style.boxShadow = `0 0 10px ${color}`;
+                const angle = Math.random() * Math.PI * 2;
+                const dist = 40 + Math.random() * 120;
+                sparkle.style.setProperty('--tx', `${Math.cos(angle) * dist}px`);
+                sparkle.style.setProperty('--ty', `${Math.sin(angle) * dist}px`);
+                sparkle.style.left = `${cx}px`; sparkle.style.top = `${cy}px`;
+                fireworksContainer.appendChild(sparkle);
+                setTimeout(() => sparkle.remove(), 800);
+            }
+        }
+
+        document.getElementById('score-btn').addEventListener('click', () => {
+            if (packedItems.length === 0) return;
+
+            const ecoItems = packedItems.filter(i => i.eco);
+            const totalEcoCount = items.filter(i => i.eco).length;
+            const ecoScore = Math.round((ecoItems.length / totalEcoCount) * 100);
+            
+            const modal = document.getElementById('result-modal');
+            const scoreEl = document.getElementById('result-score');
+            const textEl = document.getElementById('result-text');
+            const titleEl = document.getElementById('result-title');
+            const medalEl = document.getElementById('medal-emoji');
+
+            scoreEl.innerText = `${ecoScore} 分`;
+            modal.style.display = 'flex';
+
+            let msg = "";
+            if (ecoScore === 100) {
+                medalEl.innerText = "🏆";
+                titleEl.innerText = "完美綠色旅人！";
+                msg = "太驚人了！你帶齊了所有環保裝備：水壺、餐具、購物袋、浴巾與自備洗劑。這趟畢業旅行你將能省下大量的一次性垃圾，地球感謝你的貼心準備！";
+            } else if (ecoScore >= 60) {
+                medalEl.innerText = "🥈";
+                titleEl.innerText = "環保意識不錯喔！";
+                msg = `你的環保表現很好，帶了 ${ecoItems.length} 件綠色裝備。如果你能再補齊「${items.filter(i => i.eco && !packedItems.includes(i)).map(i=>i.name).join('、')}」，旅行會更完美減塑！`;
+            } else {
+                medalEl.innerText = "🥉";
+                titleEl.innerText = "還有進步空間！";
+                msg = "你帶齊了旅遊必備品，但在「減塑」方面可以做得更好。下次記得帶上環保水壺、餐具與照片中的浴巾、牙刷，減少使用旅館提供的一次性備品喔！";
+            }
+            textEl.innerText = msg;
+        });
+
+        document.getElementById('restart-btn').onclick = () => location.reload();
+
+        window.onload = initItems;
+    </script>
+</body>
+</html>
